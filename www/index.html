@@ -42,7 +42,7 @@ async function printContract(){
  const cleanup=()=>{sheet.remove();window.removeEventListener('afterprint',cleanup);};
  window.addEventListener('afterprint',cleanup,{once:true});
  if(window.contractPrinter){try{await window.contractPrinter.print(sheet.innerHTML,document.querySelector('style').textContent);cleanup();}catch(e){cleanup();alert('تعذر فتح الطابعة: '+e.message);}return;}
- if(window.Capacitor?.isNativePlatform()){try{await window.Capacitor.Plugins.ContractPrint.print({html:sheet.innerHTML,css:document.querySelector('style').textContent});cleanup();}catch(e){cleanup();alert('تعذر فتح الطابعة: '+e.message);}return;}
+ if(window.Capacitor?.isNativePlatform() && window.Capacitor.Plugins.ContractPrint){try{await window.Capacitor.Plugins.ContractPrint.print({html:sheet.innerHTML,css:document.querySelector('style').textContent});cleanup();}catch(e){cleanup();alert('تعذر فتح الطابعة: '+e.message);}return;}
  window.print();
 }
 </script>
