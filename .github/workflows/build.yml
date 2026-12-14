@@ -1,7 +1,8 @@
 name: Build applications
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -11,12 +12,19 @@ jobs:
         with:
           node-version: '20'
       - run: npm install
-      - run: npm run dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Windows-EXE
-          path: dist/*.exe
-          if-no-files-found: error
+      - name: Build Windows EXE
+        shell: pwsh
+        run: |
+          $env:CSC_IDENTITY_AUTO_DISCOVERY="false"
+          npx electron-builder --win nsis portable --x64 --publish never
+      - name: Add build files to GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view test-build *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create test-build --title "Auto Contracts PRO - Test Builds" --prerelease --notes "Experimental build; device licensing is not enabled." }
+          Get-ChildItem dist -Filter *.exe | ForEach-Object { gh release upload test-build $_.FullName --clobber }
   android:
     runs-on: ubuntu-latest
     steps:
@@ -28,10 +36,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - name: Build Android debug APK
+      - name: Build Android APK
         run: |
-          mkdir mobile
+          mkdir -p mobile
           cp -r www mobile/
           cd mobile
           npm init -y
@@ -42,16 +49,21 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Android-APK
-          path: mobile/android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+      - name: Upload APK to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --title "Auto Contracts PRO - Test Builds" --prerelease --notes "Experimental build; device licensing is not enabled."
+          gh release upload test-build mobile/android/app/build/outputs/apk/debug/*.apk --clobber
   iphone:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: iPhone-PWA
-          path: www/
+      - name: Package offline iPhone PWA
+        run: cd www && zip -r ../iPhone-PWA.zip .
+      - name: Upload PWA to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --title "Auto Contracts PRO - Test Builds" --prerelease --notes "Experimental build; device licensing is not enabled."
+          gh release upload test-build iPhone-PWA.zip --clobber
