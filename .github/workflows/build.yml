@@ -46,6 +46,55 @@ jobs:
           printf '%s\n' '{"appId":"com.akram.autocontracts","appName":"Auto Contracts PRO","webDir":"www"}' > capacitor.config.json
           npx cap add android
           npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          m=Path('android/app/src/main/AndroidManifest.xml')
+          s=m.read_text().replace('<application','<uses-permission android:name="android.permission.NFC" />\n    <uses-feature android:name="android.hardware.nfc" android:required="false" />\n    <application',1)
+          m.write_text(s)
+          d=Path('android/app/src/main/java/com/akram/autocontracts')
+          (d/'MainActivity.java').write_text('''package com.akram.autocontracts;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle state) {
+              registerPlugin(CardScan.class);
+              super.onCreate(state);
+            }
+          }
+          ''')
+          (d/'CardScan.java').write_text('''package com.akram.autocontracts;
+          import android.nfc.NfcAdapter;
+          import android.os.Handler;
+          import android.os.Looper;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name="CardScan")
+          public class CardScan extends Plugin {
+            private PluginCall pending;
+            private final Handler handler=new Handler(Looper.getMainLooper());
+            @PluginMethod public void scan(PluginCall call) {
+              getActivity().runOnUiThread(()->{
+                NfcAdapter a=NfcAdapter.getDefaultAdapter(getActivity());
+                if(a==null || !a.isEnabled()){call.reject("NFC غير متاح أو غير مفعّل");return;}
+                if(pending!=null){call.reject("القراءة جارية");return;}
+                pending=call;
+                try {
+                  a.enableReaderMode(getActivity(),tag->handler.post(()->{
+                    if(pending!=call)return;
+                    JSObject result=new JSObject();
+                    result.put("technologies",String.join(", ",tag.getTechList()));
+                    pending=null;a.disableReaderMode(getActivity());call.resolve(result);
+                  }),NfcAdapter.FLAG_READER_NFC_A|NfcAdapter.FLAG_READER_NFC_B|NfcAdapter.FLAG_READER_NFC_F|NfcAdapter.FLAG_READER_NFC_V|NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,null);
+                  handler.postDelayed(()->{if(pending==call){pending=null;a.disableReaderMode(getActivity());call.reject("انتهت مهلة القراءة");}},20000);
+                } catch(Exception e){pending=null;call.reject("تعذر تشغيل NFC");}
+              });
+            }
+            @Override protected void handleOnPause(){
+              if(pending!=null){PluginCall c=pending;pending=null;NfcAdapter a=NfcAdapter.getDefaultAdapter(getActivity());if(a!=null)a.disableReaderMode(getActivity());c.reject("توقفت القراءة");}
+            }
+          }
+          ''')
+          PY
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -54,7 +103,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view test-build >/dev/null 2>&1 || gh release create test-build --title "Auto Contracts PRO - Test Builds" --prerelease --notes "Experimental build; device licensing is not enabled."
-          gh release upload test-build mobile/android/app/build/outputs/apk/debug/*.apk --clobber
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk AutoContracts-NFC-Test.apk
+          gh release upload test-build AutoContracts-NFC-Test.apk --clobber
   iphone:
     runs-on: ubuntu-latest
     steps:
