@@ -1,0 +1,31 @@
+{
+  "name": "auto-contracts-pro",
+  "version": "1.0.0",
+  "main": "main.js",
+  "author": "AKRAM SOFTWARE",
+  "scripts": {
+    "dist": "electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.akram.autocontracts",
+    "productName": "Auto Contracts PRO",
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
