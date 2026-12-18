@@ -90,9 +90,8 @@ jobs:
         run: |
           gh release view test-build >/dev/null 2>&1 || gh release create test-build --title "Auto Contracts PRO - Test Builds" --prerelease --notes "Experimental build; device licensing is not enabled."
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk AutoContracts-NFC-Test.apk
-          gh release upload test-build AutoContracts-NIReader-Test.apk --clobber
+          gh release upload test-build AutoContracts-NFC-Test.apk --clobber
   iphone:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
