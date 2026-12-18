@@ -19,8 +19,19 @@ const header=`<header class="ct-head">${r.showCar!==false?carArt:''}${cfg.logo?`
 const table=(title,arr)=>`<section class="ct-section"><h4>${title}</h4><div class="ct-fields">${arr.map(([l,v])=>`<div><label>${l}</label><b>${v}</b></div>`).join('')}</div></section>`;
 const prose=(title,arr)=>`<section class="ct-prose"><h4>${title}</h4><p>${arr.map(([l,v])=>`${l}: <b>${v}</b>`).join('، ')}</p></section>`;
 const S=table('الطرف الأول — البائع',seller), B=table('الطرف الثاني — المشتري',buyer), V=table('بيانات المركبة',vehicle), F=table('المبالغ المتفق عليها',fin);
-const terms=`<section class="ct-terms"><h4>الشروط والتعهدات</h4><div>اتفق الطرفان على بيع المركبة المبينة أعلاه بالمبلغ المذكور، ويلتزمان بإتمام إجراءات نقل الملكية وفق القانون.</div><div>تاريخ التسليم: ${val('delivery')}</div><div style="white-space:pre-wrap">${e(r.notes)}</div><div>الشاهد الأول: ${val('witness1')} — الشاهد الثاني: ${val('witness2')}</div></section>`;
-const sign=`<div class="ct-sign">${['توقيع البائع','توقيع المشتري','ختم المعرض'].map(t=>`<div><span>${t}</span></div>`).join('')}</div>`;
+const legalTerms=[
+'يقر الطرفان بأن التعارف والاتفاق على البيع قد تمّا خارج المعرض، وأن المعرض غير مسؤول عن هذا التعارف أو الاتفاق.',
+'يلتزم المشتري بإكمال إجراءات التحويل خلال مدة أقصاها شهر واحد من تاريخ البيع، وبخلاف ذلك لا يتحمل البائع ولا المعرض مسؤولية الأوليات أو المستندات الخاصة بالسيارة بعد انتهاء المدة.',
+'يلتزم البائع والمشتري بتسجيل السيارة وفقاً لقوانين وتعليمات المرور النافذة، ولا يتحمل المعرض مسؤولية مخالفة ذلك.',
+'يلتزم الطرفان بمراجعة شعبة الحاسبة لغرض توقيع العقد والتأكد من أن السيارة غير مسروقة، وأن رقم الشاصي أصلي ومحفور من المصنع، وأن لوحات الأرقام مطابقة.',
+'يقر الطرفان بأن المعرض غير مسؤول عن إجراءات تحويل ملكية السيارة أو إتمامها.',
+'إذا نكل أحد الطرفين عن تنفيذ ما التزم به بموجب هذا العقد، يلتزم الطرف الناكل بدفع شرط جزائي للطرف الآخر مقداره (20%) من مبلغ البيع، مع مراعاة أحكام القانون والجهة القضائية المختصة.',
+'يقر كل طرف بأنه اطلع على دار وعنوان الطرف الآخر ويعرفهما، ويتحمل مسؤولية صحة بياناته وعنوانه المثبتين في العقد.',
+'يقر المشتري باستلام السيارة من البائع، وبأنه عاينها وقبل شراءها بحالتها الراهنة وقت الاستلام، مع عدم الإخلال بأي حق لا يجوز التنازل عنه قانوناً.',
+'لا يتحمل المعرض مسؤولية إخلال أي من الطرفين بتنفيذ شروط هذا العقد، ولا يجوز للطرفين الرجوع على المعرض بمطالبات مالية ناشئة عن ذلك.'
+];
+const terms=`<section class="ct-terms"><h4>الشروط والتعهدات</h4><ol>${legalTerms.map(t=>`<li>${e(t)}</li>`).join('')}</ol><div>تاريخ التسليم: <b>${val('delivery')}</b></div>${r.notes?`<div class="ct-notes"><b>ملاحظات إضافية:</b> ${e(r.notes)}</div>`:''}<div>الشاهد الأول: ${val('witness1')} — الشاهد الثاني: ${val('witness2')}</div></section>`;
+const sign=`<div class="ct-sign"><div><b>البائع</b><span>${val('seller')}</span><small>التوقيع: __________________</small></div><div><b>المشتري</b><span>${val('buyer')}</span><small>التوقيع: __________________</small></div><div><b>ختم المعرض</b><small>__________________</small></div></div>`;
 const compare=`<section class="ct-section"><h4>طرفا العقد</h4><table class="ct-compare"><tr><th>البيان</th><th>البائع</th><th>المشتري</th></tr>${seller.map(([l,v],i)=>`<tr><td>${l}</td><td>${v}</td><td>${buyer[i][1]}</td></tr>`).join('')}</table></section>`;
 const duo=`<div class="ct-duo">${S}${B}</div>`, hero=`<div class="ct-hero"><b>${val('brand')} ${val('model')} · ${val('year')}</b><span>لوحة ${val('plate')}</span></div>`;
 let body=[S+B+V+F,duo+V+F,hero+duo+V+F,prose('أولاً: البائع',seller)+prose('ثانياً: المشتري',buyer)+prose('ثالثاً: المركبة',vehicle)+prose('رابعاً: الثمن',fin),S+B+V+F,hero+V+duo+F,compare+V+F,`<div class="ct-split"><div>${S}${B}</div><div>${V}${F}</div></div>`,S+B+V+F,`<div class="ct-split"><div>${V}${F}</div><div>${S}${B}</div></div>`][n-1];
@@ -30,19 +41,22 @@ function preview(id){let r=db.find(x=>x.id===id);main.innerHTML=`<div class="bar
 <script>if(location.protocol==="https:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.error)</script>
 <script>
 async function printContract(){
- const original=document.querySelector('#preview .paper');if(!original){alert('افتح العقد أولاً');return;}
- let old=document.getElementById('print-sheet');if(old)old.remove();
- const sheet=document.createElement('div');sheet.id='print-sheet';const paper=original.cloneNode(true);sheet.appendChild(paper);document.body.appendChild(sheet);
- sheet.style.cssText='display:block;position:fixed;left:-10000px;top:0;width:190mm;height:277mm;visibility:hidden;overflow:visible';
- paper.style.cssText='width:190mm;max-width:none;min-height:0;margin:0;padding:5mm;box-sizing:border-box;overflow-wrap:anywhere';
- await Promise.all(Array.from(paper.images||paper.querySelectorAll('img')).map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve()));
- if(document.fonts)await document.fonts.ready;
- const fit=()=>{const h=paper.offsetHeight,w=paper.offsetWidth;const scale=Math.min(1,(277*96/25.4-3)/Math.max(h,1),(190*96/25.4-2)/Math.max(w,1));paper.style.setProperty('--fit',String(scale));};
- fit();sheet.style.cssText='';
- const cleanup=()=>{sheet.remove();window.removeEventListener('afterprint',cleanup);};
- window.addEventListener('afterprint',cleanup,{once:true});
- if(window.contractPrinter){try{await window.contractPrinter.print(sheet.innerHTML,document.querySelector('style').textContent);cleanup();}catch(e){cleanup();alert('تعذر فتح الطابعة: '+e.message);}return;}
- if(window.Capacitor?.isNativePlatform() && window.Capacitor.Plugins.ContractPrint){try{await window.Capacitor.Plugins.ContractPrint.print({html:sheet.innerHTML,css:document.querySelector('style').textContent});cleanup();}catch(e){cleanup();alert('تعذر فتح الطابعة: '+e.message);}return;}
- window.print();
+ const original=document.querySelector('#preview .paper');
+ if(!original){alert('افتح العقد أولاً');return;}
+ const css=Array.from(document.querySelectorAll('style')).map(x=>x.textContent).join('\n');
+ const paper=original.cloneNode(true);
+ paper.style.cssText='width:190mm;max-width:none;min-height:0;margin:0 auto;padding:5mm;box-sizing:border-box;overflow-wrap:anywhere';
+ await Promise.all(Array.from(paper.querySelectorAll('img')).map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve()));
+ if(document.fonts) await document.fonts.ready;
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة عقد السيارة</title><style>'+css+'\n@page{size:A4 portrait;margin:10mm}html,body{margin:0!important;padding:0!important;background:#fff!important}body{color:#111!important}.paper{width:190mm!important;max-width:190mm!important;min-height:0!important;margin:0 auto!important;box-shadow:none!important;break-inside:avoid}.ct-terms ol{padding-right:22px;margin:5px 0}.ct-terms li{margin:0 0 4px;line-height:1.45;text-align:justify;break-inside:avoid}.ct-sign{break-inside:avoid}.ct-sign>div{display:flex;flex-direction:column;gap:5px;min-height:70px}.ct-sign small{font-size:10px;color:#333}@media print{html,body{width:190mm!important;height:auto!important}.paper{transform:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+paper.outerHTML+'</body></html>';
+ if(window.contractPrinter){try{await window.contractPrinter.print(paper.outerHTML,css);return;}catch(e){alert('تعذر فتح الطابعة: '+e.message);return;}}
+ if(window.Capacitor?.isNativePlatform() && window.Capacitor.Plugins?.ContractPrint){try{await window.Capacitor.Plugins.ContractPrint.print({html:paper.outerHTML,css});return;}catch(e){alert('تعذر فتح الطابعة: '+e.message);return;}}
+ const frame=document.createElement('iframe');
+ frame.setAttribute('title','معاينة الطباعة');
+ frame.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+ document.body.appendChild(frame);
+ const cleanup=()=>{frame.remove();};
+ frame.onload=()=>{try{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(cleanup,1500);}catch(e){cleanup();alert('تعذرت الطباعة: '+e.message);}};
+ frame.srcdoc=html;
 }
 </script><script src="nfc-reader.js"></script><script>async function scanCard(role){const out=document.getElementById('nfc-result');out.textContent='قرّب بطاقة '+role+' من خلف الهاتف خلال 20 ثانية';try{const cap=window.Capacitor;let r;if(typeof cap.nativePromise==='function'){r=await cap.nativePromise('CardScan','scan',{});}else if(typeof cap.Plugins?.CardScan?.scan==='function'){r=await cap.Plugins.CardScan.scan();}else if(typeof cap.registerPlugin==='function'){r=await cap.registerPlugin('CardScan').scan();}else{throw new Error('تعذر الاتصال بوحدة NFC الأصلية');}out.textContent='تم اكتشاف الشريحة: '+r.technologies+' — اختبار اتصال فقط، لم تُقرأ البيانات الشخصية.';}catch(e){out.textContent=e.message||'تعذرت القراءة';}}</script>
